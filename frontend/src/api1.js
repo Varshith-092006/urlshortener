@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE1 = import.meta.env.VITE_ANALYTICS_URL || "http://localhost:8001"
+const API_BASE1 = import.meta.env.VITE_ANALYTICS_URL || "http://localhost:8080"
 
 
 const api1 = axios.create({

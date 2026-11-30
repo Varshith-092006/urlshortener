@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import api from "../api";
 import { toast } from "react-toastify";
 
-let VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
-
 const UrlForm = () => {
   const [originalUrl, setOriginalUrl] = useState("");
   const [customCode, setCustomCode] = useState("");
@@ -20,9 +18,9 @@ const UrlForm = () => {
     try {
       const res = await api.post("/shorten", { originalUrl, customCode });
 
+      // The backend returns the full short link (built from PUBLIC_BASE_URL)
       setShortUrl(res.data.shortUrl);
-      const code = customCode ? customCode : res.data.shortUrl.split("/").pop();
-      setFinalurl(`${VITE_BACKEND_URL}/${code}`);
+      setFinalurl(res.data.shortUrl);
       toast.success("Short URL created successfully!");
     } catch (err) {
       const status = err?.response?.status;
