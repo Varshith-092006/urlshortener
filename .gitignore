@@ -40,3 +40,6 @@ pnpm-lock.yaml
 # Ignore uploads or generated files (if any)
 uploads/
 public/uploads/
+
+# Windows folder settings
+desktop.ini

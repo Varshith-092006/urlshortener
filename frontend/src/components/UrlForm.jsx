@@ -5,7 +5,6 @@ import { toast } from "react-toastify";
 const UrlForm = () => {
   const [originalUrl, setOriginalUrl] = useState("");
   const [customCode, setCustomCode] = useState("");
-  const [shortUrl, setShortUrl] = useState("");
   const [finalurl, setFinalurl] = useState("");
   const [loading, setLoading] = useState(false); // loader state
 
@@ -19,7 +18,6 @@ const UrlForm = () => {
       const res = await api.post("/shorten", { originalUrl, customCode });
 
       // The backend returns the full short link (built from PUBLIC_BASE_URL)
-      setShortUrl(res.data.shortUrl);
       setFinalurl(res.data.shortUrl);
       toast.success("Short URL created successfully!");
     } catch (err) {

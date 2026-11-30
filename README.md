@@ -71,4 +71,4 @@ docker run --rm -i --network host grafana/k6 run - < backend/loadtest/redirect.j
 | [`docs/BACKEND_WALKTHROUGH.md`](docs/BACKEND_WALKTHROUGH.md) | **Start here.** Every backend file, in reading order, and how a request flows through them |
 | [`docs/CONCEPTS_WITH_CODE.md`](docs/CONCEPTS_WITH_CODE.md) | Each concept (cache, stream, token bucket…) with an everyday example and code |
 | [`docs/architecture.html`](docs/architecture.html) | Step-by-step diagrams, from the simplest version to the full system |
-| [`backend/SCALABLE_DESIGN.md`](backend/SCALABLE_DESIGN.md) | The design and roadmap: why each piece exists, and what to build next |
+| [`docs/SCALABLE_DESIGN.md`](docs/SCALABLE_DESIGN.md) | The design and roadmap: why each piece exists, and what to build next |

@@ -299,8 +299,8 @@ Then read these:
 
 ### Frontend changes (3 small edits)
 
-- `frontend/src/api.js` and `api1.js`: the default URL is now
-  `http://localhost:8080` (the gateway) for both.
+- `frontend/src/api.js`: one API client for everything (the old `api1.js` is merged into it); the default URL is now
+  `http://localhost:8080` (the gateway).
 - `frontend/src/components/UrlForm.jsx`: shows `res.data.shortUrl` from the
   backend instead of building the URL itself.
 
@@ -367,7 +367,7 @@ every 30 s: rescueStuckMessages()  XAUTOCLAIM … 60000 0-0 → processMessages(
 ### Flow D: the dashboard
 
 ```
-React TopToday.jsx  api1.get("/analytics/top/today")
+React TopToday.jsx  api.get("/analytics/top/today")
   ▼ nginx.conf  location /analytics/ → analytics-api
   ▼ statsController.js getTopLinks
       dateRanges.js daysInRange("today") → ["2026-11-30"]
@@ -375,7 +375,7 @@ React TopToday.jsx  api1.get("/analytics/top/today")
       LinkInfo.find({ shortCode: { $in: [...] } })
   ◄── { topUrls: [{ shortCode, visitCount, originalUrl, createdAt }, …] }
 
-React Analytics.jsx  api1.get("/analytics/UkLWZg")
+React Analytics.jsx  api.get("/analytics/UkLWZg")
   ▼ statsController.js getLinkStats → Promise.all(LinkInfo.findOne, ClickBucket $sum, last 24 buckets)
 ```
 
