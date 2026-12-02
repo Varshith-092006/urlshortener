@@ -1,0 +1,11 @@
+# Prometheus collects numbers from every service's /metrics endpoint every 15 s.
+# dns_sd_configs asks Docker's DNS for every copy of each service, so new copies are found automatically.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: scaleurl
+    dns_sd_configs:
+      - names: [url-service, redirect-service, analytics-worker, analytics-api]
+        type: A
+        port: 8000

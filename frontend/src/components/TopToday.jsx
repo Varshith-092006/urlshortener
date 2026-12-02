@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api1 from '../api1';
+import api from '../api';
 import { toast } from 'react-toastify';
 import {
   ResponsiveContainer,
@@ -22,7 +22,7 @@ const TopToday = () => {
     const fetchTop = async () => {
       setLoading(true);
       try {
-        const res = await api1.get('/analytics/top/today');
+        const res = await api.get('/analytics/top/today');
         if (res.data && Array.isArray(res.data.topUrls)) {
           setTopUrls(res.data.topUrls);
         } else {
@@ -38,12 +38,6 @@ const TopToday = () => {
 
     fetchTop();
   }, []);
-
-  // Map chart data safely
-  const chartData = topUrls.map((u) => ({
-    name: u.shortCode || truncate(u.originalUrl, 20),
-    clicks: u.visitCount || 0,
-  }));
 
   return (
     <div className="top-today-card card">

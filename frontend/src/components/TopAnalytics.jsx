@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import api1 from '../api1';
+import React, { useState, useEffect, useCallback } from 'react';
+import api from '../api';
 import { toast } from 'react-toastify';
 import {
   ResponsiveContainer,
@@ -22,15 +22,11 @@ const TopAnalytics = () => {
   const [loading, setLoading] = useState(false);
   const [timeRange, setTimeRange] = useState('today'); // today, week, month
 
-  useEffect(() => {
-    fetchData();
-  }, [timeRange]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       // You can modify the endpoint based on timeRange if you add that functionality
-      const res = await api1.get(`/analytics/top/${timeRange}`);
+      const res = await api.get(`/analytics/top/${timeRange}`);
       if (res.data && res.data.topUrls) {
         setTopUrls(res.data.topUrls);
       }
@@ -40,7 +36,12 @@ const TopAnalytics = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [timeRange]);
+
+  // Reload whenever the selected range (today / week / month) changes
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const truncate = (str, n) => {
     return str?.length > n ? str.substr(0, n-1) + "..." : str;

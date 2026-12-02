@@ -1,105 +1,75 @@
-# 🚀 ScaleURL — Scalable URL Shortener
+# 🚀 ScaleURL: a scalable URL shortener
 
-**ScaleURL** is a high-performance, microservices-based URL shortener that focuses on **speed, scalability, and observability**.  
-It supports real-time **analytics**, **Redis-based caching**, and **queue-driven background processing** for fast redirects and accurate insights.
+**ScaleURL** is a microservices URL shortener built to learn how real systems scale:
+load balancing, multi-level caching, distributed ID generation, event streams,
+batch processing, rate limiting, circuit breakers and observability.
 
----
+| Service | Job | Copies |
+|---------|-----|--------|
+| **gateway** (Nginx) | Front door on port 8080, routes and load-balances every request | 1 |
+| **url-service** | `POST /shorten`: creates links | 2 |
+| **redirect-service** | `GET /:code`: opens links (≈99% of traffic) | 3 |
+| **analytics-worker** | Reads click and link events from Redis Streams, writes stats | 2 |
+| **analytics-api** | `GET /analytics/...`: stats for the dashboard | 1 |
+| **frontend** | React dashboard (Vite) | – |
 
-## 🏗️ System Overview
+Data: **MongoDB** (a `links` database and a separate `analytics` database) and **Redis**
+(cache, ID counter, rate limits, leaderboards, event streams).
 
-This project is split into multiple services:
+```
+Browser ──► Nginx gateway :8080
+              ├─ POST /shorten      ──► url-service ×2 ──► Mongo "links" + Redis cache + stream:links
+              ├─ GET  /:code        ──► redirect-service ×3 ──► own memory → Redis → Mongo
+              │                                            └─► stream:clicks (fire-and-forget)
+              └─ GET  /analytics/*  ──► analytics-api ──► Mongo "analytics" + Redis leaderboards
+                                                               ▲
+                     stream:clicks + stream:links ──► analytics-worker ×2 (batches of 500)
+```
 
-| Service | Description |
-|----------|--------------|
-| **backend/url-service** | Handles URL shortening, redirection, caching in Redis, and enqueues analytics events. |
-| **backend/analytics-service** | Background worker that consumes visit events from Redis and updates analytics data in MongoDB. |
-| **frontend** | React-based dashboard that allows users to create short URLs and visualize analytics via Recharts. |
+## Run it
 
----
+You need Docker. From the repo root:
 
-## 🧠 Architecture Diagram
-
-![ScaleURL Architecture](assets/architecture-url.jpg)
-
----
-
-## ⚙️ How It Works — Request Flow
-
-### 🔹 1. Create a Short URL
-**Frontend → `url-service`**  
-`POST /api/v1/url/shorten`  
-- Validates the input URL.
-- Stores mapping `{ shortCode → originalUrl }` in **MongoDB**.
-- Caches mapping in **Redis** for faster redirects.
-
-### 🔹 2. Redirect Flow
-**Client → `url-service` → Redirect**
-1. The service first checks **Redis** for the shortCode mapping.
-2. If cached, instantly issues a **302 redirect**.
-3. If cache miss, fetches from **MongoDB**, sets Redis cache (TTL), and pushes an event into **Redis Queue (`visitQueue`)** for analytics.
-
-### 🔹 3. Analytics Processing
-**`analytics-service` (Worker)**
-- Continuously consumes `visitQueue` via `BLPOP`.
-- Updates MongoDB counters asynchronously using `$inc` or `bulkWrite`.
-- Ensures **low latency redirects** while still recording accurate analytics.
-
----
-
-## ⚡ Backend Optimizations
-
-### 🧩 Caching & Latency
-- **Redis** stores `{ shortCode → originalUrl }` with TTL.
-- Cache warming on new link creation.
-- Cache invalidation when links are updated or expired.
-
-### 🧵 Asynchronous Queue Processing
-- Redirect service never blocks — events go into a **Redis queue**.
-- **Analytics service** runs in the background, updating visit counts in batches.
-- Reduces DB I/O load by ~90% under high traffic.
-
-### 🗄️ Database Design
-- MongoDB collection with a **unique index on `shortCode`**.
-- Separate analytics collection for aggregate counters.
-- Atomic `$inc` for visits; batch writes for scaling.
-
-### 🧠 Rate Limiting & Abuse Control
-- Uses Redis `INCR` + `EXPIRE` to apply per-IP rate limits.
-- Example: 100 requests/minute per IP.
-- Prevents spam, protects infrastructure from abuse.
-
-### 🔁 Resilience & Fault Tolerance
-- Automatic retries for transient Redis/Mongo issues.
-- Graceful shutdown (drain in-flight requests).
-- Circuit breaker for degraded Redis/Mongo state.
-
-### 🔍 Observability & Monitoring
-- Exposes metrics: cache hit ratio, queue length, redirect latency.
-- Distributed tracing with **OpenTelemetry**.
-- Structured logging for performance monitoring.
-
----
-
-## 🧰 Local Development Setup
-
-### 📦 Prerequisites
-- Node.js (v18+)
-- MongoDB
-- Redis
-- Docker (optional, for containerized setup)
-
-### 🧑‍💻 Run Locally
 ```bash
-# Clone the repo
-git clone https://github.com/<your-username>/ScaleURL.git
-cd ScaleURL
+docker compose up --build
+```
 
-# Install dependencies
-npm install
+Everything starts in the right order and waits for health checks. Then:
 
-# Start backend services
-cd backend/url-service && npm start
-cd backend/analytics-service && npm start
+```bash
+node backend/scripts/smoke-test.mjs
+```
 
-# Start frontend
-cd frontend && npm start
+This creates links, clicks them and checks the analytics, all through the gateway.
+
+Start the frontend in another terminal:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Open http://localhost:5173. The frontend talks to the gateway at http://localhost:8080.
+
+Optional extras:
+
+```bash
+docker compose --profile monitoring up      # + Prometheus on http://localhost:9090
+```
+
+```bash
+cd backend && npm test                      # unit tests for the pure logic
+```
+
+```bash
+docker run --rm -i --network host grafana/k6 run - < backend/loadtest/redirect.js   # load test
+```
+
+## Learn it
+
+| Read | What it gives you |
+|------|-------------------|
+| [`docs/USER_JOURNEY_WALKTHROUGH.md`](docs/USER_JOURNEY_WALKTHROUGH.md) | **Start here.** Follow a user (open app → shorten → click → stats) through every file, in the order the code runs |
+| [`docs/BACKEND_WALKTHROUGH.md`](docs/BACKEND_WALKTHROUGH.md) | Every backend file explained one by one, grouped by folder |
+| [`docs/CONCEPTS_WITH_CODE.md`](docs/CONCEPTS_WITH_CODE.md) | Each concept (cache, stream, token bucket…) with an everyday example and code |
+| [`docs/architecture.html`](docs/architecture.html) | Step-by-step diagrams, from the simplest version to the full system |
+| [`docs/SCALABLE_DESIGN.md`](docs/SCALABLE_DESIGN.md) | The design and roadmap: why each piece exists, and what to build next |

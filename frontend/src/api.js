@@ -1,13 +1,10 @@
 import axios from "axios";
 
-const API_BASE = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
-
-
+// Every request goes to the Nginx gateway, which routes it to the right service:
+//   POST /shorten       -> url-service
+//   GET  /analytics/... -> analytics-api
 const api = axios.create({
-  baseURL: API_BASE,
+  baseURL: import.meta.env.VITE_BACKEND_URL || "http://localhost:8080",
 });
 
-export default api
-
-
-
+export default api;

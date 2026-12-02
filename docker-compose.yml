@@ -1,0 +1,111 @@
+# Starts the whole ScaleURL backend with one command:
+#
+#   docker compose up --build
+#
+# Then: gateway on http://localhost:8080, MongoDB on 27017, Redis on 6379.
+# Add monitoring (Prometheus on http://localhost:9090):
+#
+#   docker compose --profile monitoring up --build
+
+# Settings shared by the four Node services (YAML "anchor": defined once, reused below)
+x-node-service: &node-service
+  build: ./backend
+  image: scaleurl-backend:dev
+  restart: unless-stopped
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:8000/readyz"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
+x-common-env: &common-env
+  REDIS_URL: redis://redis:6379
+  PUBLIC_BASE_URL: http://localhost:8080
+  FRONTEND_URL: http://localhost:5173
+
+services:
+  # ---------- data stores ----------
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # appendonly: save to disk so streams/counters survive a restart
+    # allkeys-lfu: when memory is full, evict the LEAST FREQUENTLY used keys (cold links)
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lfu"]
+    ports: ["6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ---------- our services (same image, different command) ----------
+  url-service:
+    <<: *node-service
+    command: ["node", "src/services/url-service/index.js"]
+    environment:
+      <<: *common-env
+      SERVICE_NAME: url-service
+      MONGO_URI: mongodb://mongo:27017/links
+    deploy: { replicas: 2 }
+
+  redirect-service:
+    <<: *node-service
+    command: ["node", "src/services/redirect-service/index.js"]
+    environment:
+      <<: *common-env
+      SERVICE_NAME: redirect-service
+      MONGO_URI: mongodb://mongo:27017/links
+    deploy: { replicas: 3 } # the hot path gets the most copies
+
+  analytics-worker:
+    <<: *node-service
+    command: ["node", "src/services/analytics-worker/index.js"]
+    environment:
+      <<: *common-env
+      SERVICE_NAME: analytics-worker
+      MONGO_URI: mongodb://mongo:27017/analytics # its own database
+    deploy: { replicas: 2 }
+
+  analytics-api:
+    <<: *node-service
+    command: ["node", "src/services/analytics-api/index.js"]
+    environment:
+      <<: *common-env
+      SERVICE_NAME: analytics-api
+      MONGO_URI: mongodb://mongo:27017/analytics
+    deploy: { replicas: 1 }
+
+  # ---------- the front door ----------
+  gateway:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes: ["./backend/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on:
+      url-service: { condition: service_healthy }
+      redirect-service: { condition: service_healthy }
+      analytics-api: { condition: service_healthy }
+    restart: unless-stopped
+
+  # ---------- optional monitoring ----------
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    ports: ["9090:9090"]
+    volumes: ["./backend/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+
+volumes:
+  mongo-data:
+  redis-data:

@@ -1,0 +1,422 @@
+<title>ScaleURL architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a beginner's guided build-up of a system
+   IDEA a step-by-step assembly guide: each step adds one part, the new part is pink
+   PICTURE one small diagram per step, ending with the full system and one click traced through it
+   COLOUR ice ground, ink, hot pink = "new in this step"
+   TYPE Space Grotesk + Inter
+   LAYOUT laptop: text left, diagram right per step; phone: text then diagram */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3546);--muted:light-dark(#3d5f6c,#9cc3d1);--line:light-dark(#06222e,#bfe3ef);--hot:light-dark(#ff2e7e,#ff5c99);--hotbg:light-dark(#ffe3ee,#4a1730);--soft:light-dark(#c6e4ee,#11404f);--store:light-dark(#eef7fa,#0a2c3a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:12px;display:flex;gap:14px;align-items:baseline}
+h2 b{color:var(--hot);font-size:1.4em;line-height:1}
+.lede{font-size:17px;max-width:64ch;margin:14px 0 18px}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav a{background:var(--card);color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:999px;font-size:14px}
+.nav a:hover{background:var(--hotbg)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:16px;font-size:14px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:22px;height:16px;border-radius:4px;border:2px solid var(--line);background:var(--card)}
+.sw.n{border-color:var(--hot);background:var(--hotbg)}
+.sw.s{background:var(--store)}
+.stage{border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,3vw,44px);align-items:start}
+.txt p{margin:0 0 12px;max-width:62ch}
+.like{background:var(--card);border-left:4px solid var(--hot);border-radius:6px;padding:12px 16px;margin:4px 0 12px}
+.doc{font-size:14px;color:var(--muted)}
+.fig{background:var(--card);border-radius:10px;overflow-x:auto;padding:8px}
+.fig svg{display:block;width:100%;min-width:560px;height:auto}
+.fig.big svg{min-width:900px}
+svg text{font-family:Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.nt{font:700 15px "Space Grotesk",sans-serif}
+.ns{font-size:13px;fill:var(--muted)}
+.el{font-size:13px;font-weight:600}
+.bx{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.bx.st{fill:var(--store)}
+.bx.nw{fill:var(--hotbg);stroke:var(--hot);stroke-width:2.5}
+.gh{fill:var(--soft);stroke:var(--line);stroke-width:1}
+.e{fill:none;stroke:var(--line);stroke-width:1.6}
+.e.d{stroke-dasharray:6 5}
+.e.n{stroke:var(--hot);stroke-width:2.6}
+.env{fill:var(--card);stroke:var(--hot);stroke-width:1.5}
+code{font:14px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--soft)}
+th{font-weight:600;color:var(--muted);font-size:14px}
+.scroll{overflow-x:auto}
+.mini{margin-top:12px}
+.batch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.pan{background:var(--card);border-radius:8px;padding:12px;height:100%}
+.pan h3{font-size:15px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{font:13px ui-monospace,Menlo,monospace;background:var(--hotbg);border-radius:4px;padding:1px 6px}
+.arr{font:700 24px "Space Grotesk",sans-serif;color:var(--hot)}
+.rows div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px solid var(--soft)}
+.rows b{font-variant-numeric:tabular-nums}
+.lb{margin-top:14px;background:var(--card);border-radius:8px;padding:12px 14px}
+.lb h3{font-size:15px;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.bar i{display:block;height:14px;background:var(--hot);border-radius:3px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bucket{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bucket i{width:26px;height:26px;border-radius:50%;border:2px solid var(--hot);background:var(--hot)}
+.bucket i.e{background:transparent}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.states div{background:var(--card);border-radius:8px;padding:10px 12px;font-size:14px}
+.states b{display:block;font-family:"Space Grotesk",sans-serif;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cards div{background:var(--card);border-radius:8px;padding:12px 14px;font-size:14px}
+.cards b{display:block;font-family:"Space Grotesk",sans-serif;font-size:16px;margin-bottom:4px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:14px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
+.tl b{font:700 18px "Space Grotesk",sans-serif;color:var(--hot);white-space:nowrap}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gl div{background:var(--card);border-radius:8px;padding:10px 14px;font-size:14px}
+.gl b{display:block;font-size:15px}
+.marks{position:absolute;width:0;height:0}
+@media(max-width:980px){.st{grid-template-columns:1fr}}
+@media(max-width:640px){.batch{grid-template-columns:1fr}.arr{transform:rotate(90deg);justify-self:center}.states,.cards{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 8px}}
+</style>
+
+<svg class="marks" aria-hidden="true"><defs>
+  <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--line)"/></marker>
+  <marker id="mh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--hot)"/></marker>
+</defs></svg>
+
+<section class="band"><div class="wrap">
+  <h1>How a scalable URL shortener works, one piece at a time</h1>
+  <p class="lede">We start with the simplest possible version and add one part per step. Each step says what goes wrong, what we add to fix it, and an everyday comparison. At the end you'll see the whole system and follow one click through it.</p>
+  <nav class="nav">
+    <a href="#s0">0 · The idea</a><a href="#s1">1 · Your project now</a><a href="#s2">2 · More copies</a><a href="#s3">3 · Split the work</a><a href="#s4">4 · Short codes</a><a href="#s5">5 · Caching</a><a href="#s6">6 · Click notes</a><a href="#s7">7 · Counting</a><a href="#s8">8 · DB copies</a><a href="#s9">9 · Protection</a><a href="#s10">10 · Watching</a><a href="#all">Full picture</a><a href="#words">Words</a>
+  </nav>
+  <div class="legend"><span><i class="sw n"></i>Pink = new in this step</span><span><i class="sw"></i>A program (service)</span><span><i class="sw s"></i>A place that stores data</span><span>Stacked boxes = several copies running</span></div>
+</div></section>
+
+<section class="band stage" id="s0"><div class="wrap st">
+  <div class="txt">
+    <h2><b>0</b>The basic idea</h2>
+    <p>A URL shortener is a <b>lookup table</b>. Each short code points to a long URL. When someone opens <code>sho.rt/aB3</code>, the server finds <code>aB3</code> in the table and tells the browser "go to this long URL instead". That reply is called a <b>redirect</b> (HTTP status 302).</p>
+    <div class="like"><b>Like a phone book:</b> you know a name (the short code), you look it up, and you get the number (the long URL).</div>
+    <div class="scroll"><table><tr><th>shortCode</th><th>originalUrl</th></tr><tr><td><code>aB3</code></td><td>https://example.com/a/very/long/page?id=42</td></tr><tr><td><code>xY9</code></td><td>https://news.example.org/2026/11/story</td></tr></table></div>
+  </div>
+  <div class="fig" data-d="s0"></div>
+</div></section>
+
+<section class="band stage" id="s1"><div class="wrap st">
+  <div class="txt">
+    <h2><b>1</b>Your project today</h2>
+    <p><code>url-service</code> does everything: it creates links and redirects people. It keeps recent links in <b>Redis</b> (very fast, kept in memory) and every link in <b>MongoDB</b> (slower, but kept safely on disk). For each click it drops a message in a Redis list, and <code>analytics-service</code> picks it up and adds 1 to that link's count.</p>
+    <p><b>Where this breaks under heavy traffic:</b></p>
+    <p>• Only one copy of url-service runs, so if it's busy or crashes, every link stops working.<br>• Each click is a separate database write.<br>• If analytics crashes while holding a message, that click is lost.<br>• The rate limit is per link, so a popular link gets blocked for everyone.</p>
+  </div>
+  <div class="fig" data-d="s1"></div>
+</div></section>
+
+<section class="band stage" id="s2"><div class="wrap st">
+  <div class="txt">
+    <h2><b>2</b>Run more copies, add a load balancer</h2>
+    <p><b>Problem:</b> one server can only handle so many requests per second.</p>
+    <p><b>What we add:</b> run 3 (or 30) identical copies of the service, and put a <b>load balancer</b> (Nginx) in front. Every request arrives at the load balancer, which passes it to whichever copy is free. If one copy dies, the others keep working.</p>
+    <p>This only works if the copies are <b>stateless</b>: they keep nothing important in their own memory. All real data lives in Redis and MongoDB, so any copy can answer any request.</p>
+    <div class="like"><b>Like a supermarket:</b> one checkout can't serve a crowd, so you open more checkouts and someone at the entrance sends each shopper to the shortest line.</div>
+    <p class="doc">Design doc: Phases 0 and 1 (Docker Compose makes running many copies one command).</p>
+  </div>
+  <div class="fig" data-d="s2"></div>
+</div></section>
+
+<section class="band stage" id="s3"><div class="wrap st">
+  <div class="txt">
+    <h2><b>3</b>Split the work into separate services</h2>
+    <p><b>Problem:</b> about 99 of every 100 requests are people opening links, and only 1 creates a link. With one service, you have to add copies of everything just to handle more clicks.</p>
+    <p><b>What we add:</b> split it into three small services. The load balancer looks at the URL path and sends each request to the right one. Now you can run 20 copies of <code>redirect-service</code> and only 2 of the others.</p>
+    <div class="like"><b>Like a bank:</b> most people just want cash, so there are many ATMs and only a couple of desks for opening accounts.</div>
+    <p class="doc">Design doc: Phase 1.</p>
+  </div>
+  <div class="fig" data-d="s3"></div>
+</div></section>
+
+<section class="band stage" id="s4"><div class="wrap st">
+  <div class="txt">
+    <h2><b>4</b>Make short codes that never clash</h2>
+    <p><b>Problem:</b> random codes can come out the same twice. And if each copy checks "is this code free?" and then saves it, two copies can pass the check at the same moment and both save the same code.</p>
+    <p><b>What we add:</b> one shared counter in Redis. Each copy grabs a block of 1,000 numbers at once (<code>INCRBY 1000</code>), then hands them out from its own memory. Two copies never get the same number. Each number is then written in <b>base62</b> (0–9, a–z, A–Z) so it's short:</p>
+    <div class="scroll"><table><tr><th>Number</th><th>Base62 code</th></tr><tr><td>125</td><td><code>21</code> (2×62 + 1)</td></tr><tr><td>1,000,000</td><td><code>4c92</code></td></tr><tr><td>3.5 trillion</td><td>still only 7 characters</td></tr></table></div>
+    <div class="like mini"><b>Like ticket rolls:</b> each cashier takes a roll of 1,000 numbered tickets from the office, so no two customers ever get the same number.</div>
+    <p class="doc">Design doc: Phase 2.</p>
+  </div>
+  <div class="fig" data-d="s4"></div>
+</div></section>
+
+<section class="band stage" id="s5"><div class="wrap st">
+  <div class="txt">
+    <h2><b>5</b>Remember answers (caching)</h2>
+    <p><b>Problem:</b> asking the database for every click is slow, and the database becomes the bottleneck.</p>
+    <p><b>What we add:</b> two layers of memory, checked in order. First the copy's <b>own memory</b> (L1), holding the 10,000 most popular links. Then <b>Redis</b> (L2), which all copies share. Only if both miss do we ask MongoDB, and then we save the answer in both caches for next time.</p>
+    <p>We also remember "this code doesn't exist" for a minute, so bots guessing random codes can't overload the database.</p>
+    <div class="like"><b>Like answering a question at work:</b> first check the note on your desk (L1), then the team whiteboard (L2), and only walk to the archive room (database) if neither has it.</div>
+    <p class="doc">Times are rough figures. Design doc: Phase 3.</p>
+  </div>
+  <div class="fig" data-d="s5"></div>
+</div></section>
+
+<section class="band stage" id="s6"><div class="wrap st">
+  <div class="txt">
+    <h2><b>6</b>Write a note for each click, process it later</h2>
+    <p><b>Problem:</b> updating analytics during the redirect makes the user wait. Your current Redis list also loses a click if the worker crashes after taking it.</p>
+    <p><b>What we add:</b> a <b>stream</b>. The redirect service adds a small note ("aB3 was clicked at 14:02 from India on a phone") and replies straight away. Several <b>workers</b> read notes from the stream as a team (a <b>consumer group</b>). A worker says "done" (<b>ACK</b>) only after saving its work. If it crashes first, the notes are still there and another worker takes them.</p>
+    <p>Start with Redis Streams, which you already have. Move to Kafka later, once you understand the idea.</p>
+    <div class="like"><b>Like a restaurant:</b> the waiter pins the order slip on the kitchen rail and goes back to customers. Cooks take slips from the rail, and a slip is only thrown away once the dish is done.</div>
+    <p class="doc">Design doc: Phase 4.</p>
+  </div>
+  <div class="fig" data-d="s6"></div>
+</div></section>
+
+<section class="band stage" id="s7"><div class="wrap st">
+  <div class="txt">
+    <h2><b>7</b>Count in batches, keep a scoreboard</h2>
+    <p><b>Problem:</b> 10,000 clicks a second means 10,000 database writes a second.</p>
+    <p><b>What we add:</b> a worker takes 500 notes at once, counts them in memory, then makes <b>one write per link</b>. Counts are stored per link per hour, so you can draw charts and correctly answer "most clicked today".</p>
+    <p>For the top-links list, the worker also adds to a Redis <b>sorted set</b>, a list that keeps itself in order by score.</p>
+    <p>Analytics also gets <b>its own database</b> and stops writing into the links table.</p>
+    <div class="like"><b>Like counting votes:</b> you make tally marks on paper and write the total into the official record once, instead of updating it after every single vote.</div>
+    <p class="doc">Design doc: Phase 5.</p>
+  </div>
+  <div>
+    <div class="batch">
+      <div class="pan"><h3>500 click notes</h3><div class="chips"><span>aB3</span><span>aB3</span><span>xY9</span><span>aB3</span><span>k2P</span><span>xY9</span><span>aB3</span><span>aB3</span><span>xY9</span><span>aB3</span><span>k2P</span><span>aB3</span><span>xY9</span><span>aB3</span><span>…</span></div></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="pan"><h3>Counted in memory</h3><div class="rows"><div><span>aB3</span><b>312</b></div><div><span>xY9</span><b>150</b></div><div><span>k2P</span><b>38</b></div></div></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="pan"><h3>Database writes</h3><div class="rows"><div><span>aB3 · 14:00</span><b>+312</b></div><div><span>xY9 · 14:00</span><b>+150</b></div><div><span>k2P · 14:00</span><b>+38</b></div></div><p class="doc" style="margin:8px 0 0">3 writes instead of 500</p></div>
+    </div>
+    <div class="lb"><h3>Today's top links: Redis sorted set <code>top:2026-11-30</code></h3>
+      <div class="bar"><span>aB3</span><i style="width:100%"></i><b>4,812</b></div>
+      <div class="bar"><span>xY9</span><i style="width:61%"></i><b>2,950</b></div>
+      <div class="bar"><span>k2P</span><i style="width:25%"></i><b>1,204</b></div>
+      <p class="doc" style="margin:6px 0 0">Example numbers.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band stage" id="s8"><div class="wrap st">
+  <div class="txt">
+    <h2><b>8</b>Make copies of the database</h2>
+    <p><b>Problem:</b> one database machine has a limit, and if it dies you lose everything.</p>
+    <p><b>What we add:</b> a MongoDB <b>replica set</b>. One <b>primary</b> takes every write and copies each change to the others within milliseconds. Reads can go to the copies. If the primary dies, a copy is promoted automatically.</p>
+    <p>Much later, when one machine can't hold all the links, you split the data across machines by code (<b>sharding</b>).</p>
+    <div class="like"><b>Like a master document:</b> only the editor changes the original, and readers get fresh photocopies.</div>
+    <p class="doc">Design doc: Phase 6.</p>
+  </div>
+  <div class="fig" data-d="s8"></div>
+</div></section>
+
+<section class="band stage" id="s9"><div class="wrap st">
+  <div class="txt">
+    <h2><b>9</b>Protect the system</h2>
+    <p><b>Rate limiting, per person:</b> each IP address gets a bucket of tokens, and every request spends one. Tokens slowly refill. When the bucket is empty, the answer is <code>429 Too Many Requests</code>. This replaces your current per-link limit, which blocks popular links for everyone.</p>
+    <p><b>Circuit breaker:</b> if the database keeps failing, stop calling it for a while and answer from the cache instead, rather than making every user wait for a timeout.</p>
+    <div class="like"><b>Like the fuse box at home:</b> when something goes wrong, the fuse cuts power to one circuit so the whole house doesn't burn.</div>
+    <p class="doc">Design doc: Phase 7.</p>
+  </div>
+  <div>
+    <div class="pan"><h3>Token bucket for one IP: 10 tokens, 1 back every 6 seconds</h3>
+      <div class="bucket" aria-label="7 of 10 tokens left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i class="e"></i><i class="e"></i></div>
+      <p class="doc" style="margin:0">7 left: this person made 3 requests recently. At 0 they wait.</p>
+    </div>
+    <div class="states">
+      <div><b>Closed</b>Normal. Calls go to the database.</div>
+      <div><b>Open</b>Too many failures. Skip the database for 30 s and use the cache.</div>
+      <div><b>Half-open</b>Try one call. If it works, go back to closed.</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band stage" id="s10"><div class="wrap st">
+  <div class="txt">
+    <h2><b>10</b>Watch what's happening</h2>
+    <p><b>Problem:</b> with many copies running, you can't tell what's slow or broken by reading console logs.</p>
+    <p><b>What we add:</b> three ways to see inside the system. Then load-test it with <b>k6</b> after every step to measure how much each change actually helped.</p>
+    <p class="doc">Design doc: Phases 8 and 9. Phase 10 (Kubernetes) adds copies automatically when traffic rises.</p>
+  </div>
+  <div class="cards">
+    <div><b>Metrics</b>Numbers over time: requests per second, how often the cache answers, how slow the slowest requests are. Prometheus collects them, Grafana draws them. <i>Like a car dashboard.</i></div>
+    <div><b>Logs</b>One line per event, in JSON, with a request ID so you can search them. <i>Like a diary.</i></div>
+    <div><b>Traces</b>Follow one request through every service and see where the time went. OpenTelemetry + Jaeger. <i>Like parcel tracking.</i></div>
+  </div>
+</div></section>
+
+<section class="band stage" id="all"><div class="wrap">
+  <h2>The full picture</h2>
+  <p class="lede" style="margin-top:0">Every step together. The pink line is the path a click takes, which is the part that has to be fastest.</p>
+  <div class="fig big" data-d="all"></div>
+  <h2 style="margin-top:32px">Follow one click</h2>
+  <ol class="tl">
+    <li><b>0 ms</b><span>Someone taps <code>sho.rt/aB3</code>. The request reaches the <b>load balancer</b>.</span></li>
+    <li><b>~1 ms</b><span>The path is <code>/aB3</code>, a link being opened, so it goes to a free copy of <b>redirect-service</b>.</span></li>
+    <li><b>~1 ms</b><span>That copy checks its <b>own memory</b> first. Not there.</span></li>
+    <li><b>~1.5 ms</b><span>It asks <b>Redis</b>, which has it. (If Redis didn't, it would read a MongoDB copy and save the answer in both caches.)</span></li>
+    <li><b>~1.6 ms</b><span>It adds a click note to the <b>stream</b> without waiting for anyone to process it.</span></li>
+    <li><b>~2 ms</b><span>It replies <b>302: go to the long URL</b>. The user is done.</span></li>
+    <li><b>within ~1 s</b><span>An <b>analytics worker</b> reads the note in a batch of 500, adds +1 to aB3's count for this hour and to today's scoreboard, then ACKs.</span></li>
+    <li><b>any time</b><span>The dashboard asks <b>analytics-api</b>, which reads the counts and the scoreboard.</span></li>
+  </ol>
+  <p class="doc">Times are rough figures for a well-tuned setup, not measurements.</p>
+</div></section>
+
+<section class="band stage" id="words"><div class="wrap">
+  <h2>Words used on this page</h2>
+  <div class="gl">
+    <div><b>Service</b>A small program that does one job and talks over HTTP.</div>
+    <div><b>Copy (instance, replica)</b>The same program running more than once.</div>
+    <div><b>Stateless</b>Keeps no important data in its own memory, so any copy can serve any request.</div>
+    <div><b>Load balancer</b>Sits in front and shares requests across copies.</div>
+    <div><b>Cache</b>A fast place to keep answers you'll need again.</div>
+    <div><b>Cache hit / miss</b>Hit: the answer was in the cache. Miss: you had to go to the database.</div>
+    <div><b>TTL</b>"Time to live": how long a cached answer is kept before it's deleted.</div>
+    <div><b>Stream / queue</b>A line of messages waiting to be processed.</div>
+    <div><b>Consumer group</b>Several workers sharing one stream; each message goes to one of them.</div>
+    <div><b>ACK</b>"Acknowledge": a worker saying a message is done and can be forgotten.</div>
+    <div><b>Batch</b>Handling many items together instead of one at a time.</div>
+    <div><b>Primary / secondary</b>The database copy that takes writes, and the copies that follow it.</div>
+    <div><b>Sharding</b>Splitting data across several database machines.</div>
+    <div><b>Rate limit</b>A cap on how many requests one person can make in a period of time.</div>
+    <div><b>Latency</b>How long one request takes.</div>
+    <div><b>p99</b>99% of requests are faster than this; a measure of the slow cases.</div>
+  </div>
+  <p class="doc" style="margin-top:16px">More detail and code for each step: <code>docs/SCALABLE_DESIGN.md</code>. The working code is walked through file by file in <code>docs/BACKEND_WALKTHROUGH.md</code>.</p>
+</div></section>
+
+<script>
+{
+const DG={
+s0:{w:680,h:150,n:[
+ {x:10,y:45,w:130,h:64,t:'You',s:'open sho.rt/aB3'},
+ {x:260,y:45,w:170,h:64,t:'Server',s:'reads the code aB3'},
+ {x:530,y:40,w:140,h:74,t:'Database',s:'aB3 → long URL',k:'s'}],
+ e:[{d:'M140 68L258 68',l:'① open aB3',lx:199,ly:58},
+ {d:'M430 77L528 77',l:'② look up',lx:479,ly:67},
+ {d:'M260 96L142 96',l:'③ "go to the long URL"',lx:199,ly:128}]},
+s1:{w:700,h:300,n:[
+ {x:10,y:115,w:100,h:60,t:'You',s:'browser'},
+ {x:190,y:110,w:180,h:70,t:'url-service',s:'creates + redirects|one copy only'},
+ {x:470,y:20,w:200,h:70,t:'Redis',s:'cache + click list',k:'s'},
+ {x:470,y:120,w:200,h:70,t:'MongoDB',s:'links + click counts',k:'s'},
+ {x:470,y:220,w:200,h:70,t:'analytics-service',s:'adds 1 per click'}],
+ e:[{d:'M110 145L188 145'},
+ {d:'M370 125L468 60',l:'cache',lx:405,ly:82},
+ {d:'M370 160L468 160',l:'save / read',lx:419,ly:151},
+ {d:'M670 50L688 50L688 255L672 255',l:'click list',lx:684,ly:155,a:'end'},
+ {d:'M570 220L570 192',l:'+1',lx:580,ly:211,a:'start'}]},
+s2:{w:700,h:290,n:[
+ {x:10,y:115,w:90,h:60,t:'Users'},
+ {x:140,y:100,w:150,h:90,t:'Load balancer',s:'Nginx|picks a free copy',k:'n'},
+ {x:360,y:20,w:160,h:60,t:'url-service',s:'copy 1'},
+ {x:360,y:115,w:160,h:60,t:'url-service',s:'copy 2',k:'n'},
+ {x:360,y:210,w:160,h:60,t:'url-service',s:'copy 3',k:'n'},
+ {x:580,y:45,w:110,h:60,t:'Redis',k:'s'},
+ {x:580,y:185,w:110,h:60,t:'MongoDB',k:'s'}],
+ e:[{d:'M100 145L138 145'},
+ {d:'M290 125C325 125 325 50 358 50',k:'n'},
+ {d:'M290 145L358 145',k:'n'},
+ {d:'M290 165C325 165 325 240 358 240',k:'n'},
+ {d:'M520 50L545 50',m:0},{d:'M520 145L545 145',m:0},{d:'M520 240L545 240',m:0},
+ {d:'M545 50L545 240',m:0},
+ {d:'M545 75L578 75'},{d:'M545 215L578 215'}]},
+s3:{w:700,h:270,n:[
+ {x:10,y:105,w:90,h:60,t:'Users'},
+ {x:140,y:95,w:140,h:80,t:'Load balancer',s:'looks at the path'},
+ {x:380,y:22,w:240,h:66,t:'redirect-service',s:'GET /aB3 · ~99% of traffic',k:'n',c:1},
+ {x:380,y:110,w:240,h:62,t:'url-service',s:'POST /shorten · ~1%',c:1},
+ {x:380,y:195,w:240,h:62,t:'analytics-api',s:'GET /analytics/… · stats',k:'n',c:1}],
+ e:[{d:'M100 135L138 135'},
+ {d:'M280 115C330 115 330 55 378 55',k:'n'},
+ {d:'M280 138L378 140'},
+ {d:'M280 158C330 158 330 226 378 226',k:'n'}]},
+s4:{w:700,h:250,n:[
+ {x:240,y:15,w:220,h:72,t:'Redis counter',s:'url:id:counter = 3000',k:'n'},
+ {x:15,y:165,w:190,h:70,t:'url-service 1',s:'hands out 1–1000'},
+ {x:255,y:165,w:190,h:70,t:'url-service 2',s:'hands out 1001–2000'},
+ {x:495,y:165,w:190,h:70,t:'url-service 3',s:'hands out 2001–3000'}],
+ e:[{d:'M300 87C300 130 110 120 110 163',k:'n',l:'take 1000',lx:175,ly:124},
+ {d:'M350 87L350 163',k:'n',l:'take 1000',lx:350,ly:130},
+ {d:'M400 87C400 130 590 120 590 163',k:'n',l:'take 1000',lx:525,ly:124}]},
+s5:{w:700,h:240,n:[
+ {x:10,y:90,w:90,h:60,t:'You'},
+ {x:140,y:30,w:230,h:180,t:'redirect-service',top:1},
+ {x:160,y:80,w:190,h:110,t:'① L1: own memory',s:'10,000 hottest links|~0.001 ms',k:'n'},
+ {x:480,y:20,w:210,h:80,t:'② L2: Redis',s:'shared by all copies|~0.5 ms',k:'n'},
+ {x:480,y:140,w:210,h:80,t:'③ MongoDB',s:'only if both miss|~5 ms',k:'s'}],
+ e:[{d:'M100 120L158 120'},
+ {d:'M350 60L478 60',k:'n',l:'not in L1?',lx:414,ly:50},
+ {d:'M350 180L478 180',k:'d',l:'not in Redis?',lx:414,ly:170}]},
+s6:{w:700,h:230,n:[
+ {x:10,y:75,w:170,h:80,t:'redirect-service',s:'adds a note|replies at once'},
+ {x:250,y:40,w:200,h:150,t:'Click stream',s:'Redis Streams, later Kafka',k:'n',top:1},
+ {x:530,y:30,w:160,h:70,t:'worker 1',s:'takes 500 notes',k:'n'},
+ {x:530,y:135,w:160,h:70,t:'worker 2',s:'takes 500 notes',k:'n'}],
+ e:[{d:'M180 115L248 115',k:'n',l:'add',lx:214,ly:105},
+ {d:'M450 95C490 95 490 65 528 65'},
+ {d:'M450 140C490 140 490 170 528 170'},
+ {d:'M490 118L490 118',m:0,l:'read, ACK',lx:490,ly:122}],
+ x:['aB3','xY9','aB3','k2P'].map((c,i)=>`<rect class="env" x="${264+i*44}" y="118" width="40" height="44" rx="4"/><text class="ns" x="${284+i*44}" y="145" text-anchor="middle">${c}</text>`).join('')},
+s8:{w:700,h:240,n:[
+ {x:10,y:25,w:170,h:64,t:'url-service',s:'creates links'},
+ {x:10,y:150,w:170,h:64,t:'redirect-service',s:'reads links'},
+ {x:290,y:25,w:180,h:64,t:'Primary',s:'takes every write',k:'n'},
+ {x:290,y:150,w:180,h:64,t:'Copy 1',s:'read-only',k:'n'},
+ {x:510,y:150,w:180,h:64,t:'Copy 2',s:'read-only',k:'n'}],
+ e:[{d:'M180 57L288 57',l:'write',lx:234,ly:47},
+ {d:'M180 182L288 182',l:'read',lx:234,ly:172},
+ {d:'M380 89L380 148',k:'d',l:'copies changes',lx:390,ly:124,a:'start'},
+ {d:'M470 57C600 57 600 100 600 148',k:'d'}]},
+all:{w:1000,h:480,n:[
+ {x:10,y:220,w:90,h:60,t:'Users'},
+ {x:130,y:200,w:130,h:100,t:'Load balancer',s:'Nginx|per-IP limit'},
+ {x:310,y:40,w:180,h:70,t:'redirect-service',s:'own memory cache',c:1},
+ {x:310,y:215,w:180,h:70,t:'url-service',s:'counter blocks',c:1},
+ {x:310,y:390,w:180,h:70,t:'analytics-api',s:'read-only stats',c:1},
+ {x:560,y:30,w:180,h:110,t:'Redis',s:'cache · counter|scoreboard · limits',k:'s'},
+ {x:560,y:215,w:180,h:70,t:'URL database',s:'primary + copies',k:'s'},
+ {x:560,y:390,w:180,h:70,t:'Analytics database',s:'counts per hour',k:'s'},
+ {x:800,y:40,w:185,h:80,t:'Click stream',s:'Redis Streams / Kafka',k:'s'},
+ {x:800,y:215,w:185,h:70,t:'analytics workers',s:'batches of 500',c:1}],
+ e:[{d:'M100 250L128 250'},
+ {d:'M260 225C290 225 285 75 308 75',k:'n'},
+ {d:'M260 250L308 250'},
+ {d:'M260 275C290 275 285 425 308 425'},
+ {d:'M490 75L558 75',k:'n',l:'find link',lx:524,ly:65},
+ {d:'M490 95C530 95 520 235 558 235',k:'d'},
+ {d:'M400 40L400 14L892 14L892 38',k:'n',l:'click note',lx:646,ly:10},
+ {d:'M490 230C530 230 520 125 558 125'},
+ {d:'M490 265L558 265'},
+ {d:'M892 120L892 213'},
+ {d:'M892 285L892 425L742 425'},
+ {d:'M800 235L770 235L770 110L742 110'},
+ {d:'M490 425L558 425'}]}
+};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const D=g=>{
+ const nodes=g.n.map(n=>{
+  const k=n.k||'',cls='bx'+(k.includes('n')?' nw':'')+(k.includes('s')?' st':'');
+  const lines=n.s?n.s.split('|'):[];
+  const cx=n.x+n.w/2;
+  const ty=n.top?n.y+26:n.y+n.h/2-lines.length*17/2+5;
+  const gh=n.c?`<rect class="gh" x="${n.x+10}" y="${n.y-12}" width="${n.w}" height="${n.h}" rx="8"/><rect class="gh" x="${n.x+5}" y="${n.y-6}" width="${n.w}" height="${n.h}" rx="8"/>`:'';
+  return gh+`<rect class="${cls}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8"/><text class="nt" x="${cx}" y="${ty}" text-anchor="middle">${esc(n.t)}</text>`+lines.map((l,i)=>`<text class="ns" x="${cx}" y="${ty+19+i*17}" text-anchor="middle">${esc(l)}</text>`).join('');
+ }).join('');
+ const edges=g.e.map(e=>`<path class="e ${e.k||''}" d="${e.d}"${e.m===0?'':` marker-end="url(#${e.k==='n'?'mh':'m'})"`}/>`).join('');
+ const labels=g.e.filter(e=>e.l).map(e=>`<text class="el" x="${e.lx}" y="${e.ly}" text-anchor="${e.a||'middle'}">${esc(e.l)}</text>`).join('');
+ return `<svg viewBox="0 0 ${g.w} ${g.h}" xmlns="http://www.w3.org/2000/svg">${edges}${nodes}${g.x||''}${labels}</svg>`;
+};
+document.querySelectorAll('.fig[data-d]').forEach(f=>{const g=DG[f.dataset.d];if(g)f.innerHTML=D(g);});
+}
+</script>
