@@ -1,3 +1,4 @@
+import { config } from "../../shared/config.js";
 import { streams } from "../../shared/keys.js";
 import { logger } from "../../shared/logger.js";
 
@@ -14,8 +15,8 @@ export function createClickPublisher(redis) {
           streams.clicks,
           "*", // let Redis create the message ID (it's a timestamp)
           { shortCode, ts: String(Date.now()) }, // stream values must be strings
-          // Cap the stream at about 1M messages so Redis memory can't grow forever.
-          { TRIM: { strategy: "MAXLEN", strategyModifier: "~", threshold: 1_000_000 } },
+          // Cap the stream (default ~1M messages) so Redis memory can't grow forever.
+          { TRIM: { strategy: "MAXLEN", strategyModifier: "~", threshold: config.streamMaxClicks } },
         )
         // Fire-and-forget: we don't `await`, but we must still catch errors,
         // or an unhandled rejection would crash Node.

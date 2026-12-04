@@ -34,6 +34,9 @@ export const config = {
   // How many IDs a url-service copy reserves at once
   idBlockSize: number("ID_BLOCK_SIZE", 1000),
 
+  // Max click messages kept in stream:clicks (~100 bytes each). Lower it on small Redis plans.
+  streamMaxClicks: number("STREAM_MAX_CLICKS", 1_000_000),
+
   // Analytics worker
   batchSize: number("BATCH_SIZE", 500),
   leaderboardDays: number("LEADERBOARD_DAYS", 40), // how long daily top lists are kept

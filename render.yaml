@@ -1,0 +1,129 @@
+# Render Blueprint: deploys the whole ScaleURL system from this one file.
+# Render dashboard -> New -> Blueprint -> pick this repo. Full guide: docs/DEPLOY_RENDER.md
+#
+# How this maps to docker-compose.yml:
+#   - Same backend code, four start commands (one per service).
+#   - No Nginx gateway: every Render service gets its own https URL, and Render's own
+#     load balancer spreads traffic across instances (it does Nginx's job).
+#   - Redis = a Render Key Value instance. MongoDB = MongoDB Atlas (you paste its URI).
+#
+# Values marked `sync: false` are asked for once, when you create the Blueprint.
+
+envVarGroups:
+  - name: scaleurl-common
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Free Key Value has 25 MB. Keep at most ~50k click messages (~5 MB) waiting in the stream.
+      - key: STREAM_MAX_CLICKS
+        value: "50000"
+
+services:
+  # ---------- Redis (cache, ID counter, rate limits, leaderboards, streams) ----------
+  - type: keyvalue
+    name: scaleurl-redis
+    plan: free
+    ipAllowList: [] # only Render services can connect
+    # volatile-lru = when memory is full, evict only keys WITH a TTL (caches, rate limits,
+    # leaderboards). The ID counter and the streams have no TTL, so they are never evicted.
+    # (The default, allkeys-lru, could evict url:id:counter or unprocessed clicks.)
+    maxmemoryPolicy: volatile-lru
+
+  # ---------- url-service: POST /shorten ----------
+  - type: web
+    name: scaleurl-url
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --omit=dev
+    startCommand: node src/services/url-service/index.js
+    healthCheckPath: /readyz
+    envVars:
+      - fromGroup: scaleurl-common
+      - key: SERVICE_NAME
+        value: url-service
+      - key: MONGO_URI # Atlas URI ending in /links, e.g. mongodb+srv://user:pass@cluster0.xxxx.mongodb.net/links
+        sync: false
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: scaleurl-redis, property: connectionString }
+      - key: PUBLIC_BASE_URL # the redirect service's URL, e.g. https://scaleurl-redirect.onrender.com
+        sync: false
+      - key: FRONTEND_URL # your frontend's URL, for CORS, e.g. https://scaleurl-frontend.onrender.com
+        sync: false
+
+  # ---------- redirect-service: GET /:code (the hot path) ----------
+  - type: web
+    name: scaleurl-redirect
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --omit=dev
+    startCommand: node src/services/redirect-service/index.js
+    healthCheckPath: /readyz
+    envVars:
+      - fromGroup: scaleurl-common
+      - key: SERVICE_NAME
+        value: redirect-service
+      - key: MONGO_URI # same /links URI as url-service
+        sync: false
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: scaleurl-redis, property: connectionString }
+
+  # ---------- analytics-api: GET /analytics/... ----------
+  - type: web
+    name: scaleurl-analytics-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --omit=dev
+    startCommand: node src/services/analytics-api/index.js
+    healthCheckPath: /readyz
+    envVars:
+      - fromGroup: scaleurl-common
+      - key: SERVICE_NAME
+        value: analytics-api
+      - key: MONGO_URI # Atlas URI ending in /analytics
+        sync: false
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: scaleurl-redis, property: connectionString }
+      - key: FRONTEND_URL
+        sync: false
+
+  # ---------- analytics-worker: reads the streams, writes stats ----------
+  # Render's "background worker" type has no free plan, so on the free tier the worker runs
+  # as a web service (it already serves /healthz, /readyz and /metrics).
+  # Catch: free web services sleep after ~15 min without HTTP traffic. Clicks wait safely in
+  # the stream and are counted when it wakes. On a paid plan, use `type: worker` instead.
+  - type: web
+    name: scaleurl-analytics-worker
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --omit=dev
+    startCommand: node src/services/analytics-worker/index.js
+    healthCheckPath: /readyz
+    envVars:
+      - fromGroup: scaleurl-common
+      - key: SERVICE_NAME
+        value: analytics-worker
+      - key: MONGO_URI # same /analytics URI as analytics-api
+        sync: false
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: scaleurl-redis, property: connectionString }
+
+  # ---------- frontend: React (Vite) static site ----------
+  - type: web
+    name: scaleurl-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_BACKEND_URL # the url-service URL, e.g. https://scaleurl-url.onrender.com
+        sync: false
+      - key: VITE_ANALYTICS_URL # the analytics-api URL, e.g. https://scaleurl-analytics-api.onrender.com
+        sync: false

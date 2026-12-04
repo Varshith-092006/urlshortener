@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import api from "../api";
+import { analyticsApi } from "../api";
 import { toast } from "react-toastify";
 import {
   BarChart,
@@ -27,7 +27,7 @@ const Analytics = () => {
     if (!shortCode.trim()) return toast.error("Enter a short code");
     setLoading(true);
     try {
-      const res = await api.get(`/analytics/${shortCode}`);
+      const res = await analyticsApi.get(`/analytics/${shortCode}`);
       setAnalyticsData(res.data.analytics);
     } catch (err) {
       toast.error(err.response?.data?.error || "Not found");

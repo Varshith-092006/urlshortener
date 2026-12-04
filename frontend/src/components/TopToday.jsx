@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api';
+import { analyticsApi } from '../api';
 import { toast } from 'react-toastify';
 import {
   ResponsiveContainer,
@@ -22,7 +22,7 @@ const TopToday = () => {
     const fetchTop = async () => {
       setLoading(true);
       try {
-        const res = await api.get('/analytics/top/today');
+        const res = await analyticsApi.get('/analytics/top/today');
         if (res.data && Array.isArray(res.data.topUrls)) {
           setTopUrls(res.data.topUrls);
         } else {
