@@ -7,7 +7,7 @@ import { logger } from "./logger.js";
 //
 // Why Lua? "read the bucket, then write it back" must happen in one step.
 // Otherwise two service copies could both read "1 token left" and both let a request through.
-const TOKEN_BUCKET_SCRIPT = `
+export const TOKEN_BUCKET_SCRIPT = `
 local bucket   = redis.call("HMGET", KEYS[1], "tokens", "updatedAt")
 local capacity = tonumber(ARGV[1])
 local perMs    = tonumber(ARGV[2])          -- tokens added per millisecond
