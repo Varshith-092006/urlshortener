@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import api from '../api';
+import { analyticsApi } from '../api';
 import { toast } from 'react-toastify';
 import {
   ResponsiveContainer,
@@ -26,7 +26,7 @@ const TopAnalytics = () => {
     setLoading(true);
     try {
       // You can modify the endpoint based on timeRange if you add that functionality
-      const res = await api.get(`/analytics/top/${timeRange}`);
+      const res = await analyticsApi.get(`/analytics/top/${timeRange}`);
       if (res.data && res.data.topUrls) {
         setTopUrls(res.data.topUrls);
       }

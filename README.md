@@ -64,6 +64,11 @@ cd backend && npm test                      # unit tests for the pure logic
 docker run --rm -i --network host grafana/k6 run - < backend/loadtest/redirect.js   # load test
 ```
 
+## Deploy it
+
+On Render, everything is defined in [`render.yaml`](render.yaml): Dashboard → **New** → **Blueprint**.
+Follow [`docs/DEPLOY_RENDER.md`](docs/DEPLOY_RENDER.md) (MongoDB Atlas setup, values to fill in, troubleshooting).
+
 ## Learn it
 
 | Read | What it gives you |
